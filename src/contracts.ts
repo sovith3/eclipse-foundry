@@ -8,7 +8,7 @@ export const catalog = {
  hazards:['Lava','Laser','Spikes','Silence','Crystals'],
  doors:['Blessing','Altar','Shards','Boss'],
  triggers:['Dash','Triple hit','Kill','Hurt','Special','Every 4 s'],
- effects:['Fan','Nova','Turret','Slow','Drain','Chain','Trail'],
+ effects:['Fan','Nova','Turret','Slow','Drain','Chain','Trail','Ward','Lance'],
  items:['Life orb','Battery','Shard']
 } as const
 export const colors=['#ff643c','#ae91ff','#aafa49','#ffe26a','#ee50ce','#60dcff']
