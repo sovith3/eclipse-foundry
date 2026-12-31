@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "palette": {"basalt": "#302940", "ember": "#603c32", "glacier": "#345774"},
+  "textures": [
+    {"id": "Obsidian", "file": "obsidian.svg", "note": "Fractured volcanic glass"},
+    {"id": "Bronze", "file": "bronze.svg", "note": "Riveted foundry plates"},
+    {"id": "Ice", "file": "ice.svg", "note": "Cracked glacial hexes"}
+  ]
+}
