@@ -28,6 +28,9 @@ There is no backend, no database and no account system. The deterministic forge 
 | --- | --- |
 | **Game Forge studio** | Mix bodies, elements, patterns, mutations, arenas, physics, hazards, gates, triggers, effects and drops into a validated game recipe. |
 | **Playable 3D roguelite** | Three.js isometric renderer, procedural rooms, waves, boons, altars, bosses, shards and permanent Nexus upgrades. |
+| **Articulated 3D cast** | A low-poly hero and eight enemy archetypes built from instanced Three.js parts, with reusable source models in `art/characters/`. |
+| **Telegraphed enemy attacks** | Enemies lock their aim, paint red ground marks or aiming lines, and fire after a short windup so every attack can be read and dodged. |
+| **Ward & Lance boons** | Ward absorbs one hit and recharges after four seconds; Lance pierces enemies in a straight line through the nearest target. |
 | **Press any key to start** | Each generated game loads behind a title screen and waits for a key press or tap before Room 1 begins. |
 | **Fullscreen mode** | A compact fullscreen button lives in the game's top bar. `Esc` leaves fullscreen cleanly and returns to the inline playtest. |
 | **Level completed beat** | Clearing a room shows a `LEVEL COMPLETED` card for 2 seconds before the boon, altar and next-gate options open. |
@@ -138,6 +141,7 @@ eclipse-foundry/
 │  ├─ game.ts                   # Game lifecycle, start screen, fullscreen, overlays
 │  ├─ combat.ts                 # Isometric combat loop driven by tactical profiles
 │  ├─ tactics.ts                # Bounded enemy tactics schema, validation and fallback
+│  ├─ characters.ts             # Instanced low-poly hero and enemy models with joint poses
 │  ├─ factory.ts                # Seeded rooms, boons, gates and bosses
 │  ├─ arena.ts                  # Procedural room layouts
 │  ├─ view.ts                   # Three.js renderer and resize handling
@@ -146,6 +150,7 @@ eclipse-foundry/
 │  ├─ contracts.ts              # Project recipe schema and defaults
 │  └─ style.css                 # Studio + game interface
 ├─ pack.mjs                     # Service worker + foundry.pack.json generator
+├─ art/characters/              # GLB character models, roster preview and export script
 ├─ vite.config.ts
 ├─ index.html
 └─ package.json
