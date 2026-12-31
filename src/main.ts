@@ -153,6 +153,8 @@ function renderStudio() {
               <summary>Field notes · controls, rules &amp; architecture</summary>
               <div class="guide-grid">
                 <div><h4>Combat controls</h4><p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · hold <kbd>Space</kbd> strike · <kbd>E</kbd> nova · <kbd>Shift</kbd> dash. On touch, drag the left joystick and hold STRIKE while steering.</p></div>
+                <div><h4>Enemy attacks</h4><p>Leave red circles before the inner ring meets the edge. Stalkers mark your position, Golems slam nearby ground and Reapers cut across three marks. Sidestep red aiming lines. Gold rings warn of reinforcements.</p></div>
+                <div><h4>Ward &amp; Lance</h4><p>Ward blocks one hit while the barrier is visible and takes four seconds to recharge. Lance pierces enemies in a straight line through your nearest target. Bind either effect to a trigger in the boon pool.</p></div>
                 <div><h4>Run loop</h4><p>Clear every wave, bind one boon, pick a gate. Physics, hazards and mutations change each room. Repair / Expand altars and Crucible bosses appear along the way. Death keeps Eclipse Shards for permanent upgrades in the Nexus.</p></div>
                 <div><h4>Local &amp; private by design</h4><p>Three.js renders on a fixed isometric camera. Geometry validation lives in a Web Worker. The MCP recipe server validates every JSON boundary in memory. If Qwen or WebGPU is absent, the deterministic generator fills the same schemas.</p></div>
               </div>
