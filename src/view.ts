@@ -1,3 +1,4 @@
+import {Characters} from './characters.ts'
 import * as T from 'three'
 import {catalog,colors,type Project} from './contracts.ts'
 import type {Combat} from './combat.ts'
@@ -7,6 +8,7 @@ const pigment=(element:typeof catalog.elements[number])=>colors[catalog.elements
 export class View {
  scene=new T.Scene();camera=new T.OrthographicCamera(-12,12,12,-12,.1,120)
  renderer=new T.WebGLRenderer({alpha:true,antialias:false,powerPreference:'low-power'})
+ characters=new Characters(this.scene)
  focus=new T.Vector3();matrix=new T.Object3D();color=new T.Color()
  floor=new T.InstancedMesh(new T.BoxGeometry(.97,.42,.97),new T.MeshStandardMaterial({roughness:.7}),400)
  light=new T.PointLight(0x75ffff,35,10)
@@ -33,6 +35,7 @@ export class View {
   this.renderer.dispose()
   this.scene.traverse(object=>{
    if(object instanceof T.Mesh){
+    if(object instanceof T.InstancedMesh)object.dispose()
     object.geometry.dispose()
     const materials=Array.isArray(object.material)?object.material:[object.material]
     for(const material of materials){if(material instanceof T.MeshStandardMaterial&&material.map)material.map.dispose();material.dispose()}
@@ -71,18 +74,18 @@ export class View {
   if(c.hazard==='Silence')ring(0,0,4,'#c659ff')
   if(c.hazard==='Crystals'&&c.crystal)part(5,0,1,0,.65,1,.65,'#49cdff')
   if(c.hazard==='Spikes'||c.hazard==='Lava'){const r=c.hazard==='Lava'?3:6;ring(0,0,r,c.pulse?'#ff4311':'#b8693e');if(c.pulse)for(let j=0;j<24;j++)part(3,Math.sin(j*Math.PI/12)*r,.5,Math.cos(j*Math.PI/12)*r,.6,1,.6,'#ff5522')}
-  for(const m of c.mobs){const {x,z,size:s,shape}=m,k=m.invulnerable?'#564665':pigment(m.enemy.element)
-   part(shape%4,x,.75*s,z,1.1*s,1.35*s,s,shape<4?'#895475':'#605587',t*.6)
-   part(5,x,1.4*s,z,.34*s,.5*s,.34*s,k,t)
-   if(m.accessory===0)ring(x,z,.72*s,k,1.45*s)
-   if(m.accessory===1)part(1,x,.87*s,z,1.95*s,.45*s,.65*s,k,t)
-   if(m.accessory===2)part(6,x,.9*s,z,.22*s,.22*s,1.9*s,k,t)
-   if(m.accessory===3)part(4,x,1.1*s,z,s,s,s,k,t)
-   part(6,x,2.15*s,z,1.3*m.hp/m.max,.09,.09,'#ff6672',Math.PI/4)
+  this.characters.begin()
+  for(const m of c.mobs){
+   const {x,z,size:s}=m,k=m.invulnerable?'#564665':pigment(m.enemy.element)
+   const yaw=Math.atan2(h.x-x,h.z-z)
+   this.characters.pose(m.enemy.body,x,z,s,yaw,k,t+m.max,m.enemy.body==='Turret'?0:2,Math.max(0,(m.cd-1.65)*4))
+   part(6,x,2.55*s,z,1.3*m.hp/m.max,.09,.09,'#ff6672',Math.PI/4)
   }
-  ring(h.x,h.z,.97,accent);part(3,h.x,.7,h.z,1.15,1.45,1.15,'#203547');part(0,h.x,1.45,h.z,.58,.67,.58,c.immune>0?'#ffffff':accent,t)
-  part(5,h.x,1.5,h.z,.26,.51,.26,accent);ring(h.x,h.z,.56,gold,2.17)
-  for(const sign of [-1,1])part(5,h.x+sign*.55,1,h.z-sign*.55,.14,.62,.14,accent)
+  const target=c.target,speed=Math.hypot(h.vx,h.vz)
+  const facing=target&&c.dash<=0?Math.atan2(target.x-h.x,target.z-h.z):speed>.1?Math.atan2(h.vx,h.vz):Math.PI/4
+  this.characters.pose('Hero',h.x,h.z,1,facing,c.immune>0?'#ffffff':accent,t,speed,Math.min(1,Math.max(0,c.attack*4)),c.dash>0)
+  this.characters.end()
+  ring(h.x,h.z,.97,accent);ring(h.x,h.z,.5,gold,2.25)
   if(c.turret>t)part(5,c.orbit.x,1,c.orbit.z,.4,.4,.4,gold)
   for(const s of c.shots){if(s.kind==='nova'||s.kind==='mine')ring(s.x,s.z,s.kind==='mine'?2.4:s.damage*(1-s.life*4),pigment(s.element),.3)
    else part(5,s.x,.75,s.z,.23,.23,.23,s.hostile?'#ff4967':accent)}
