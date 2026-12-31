@@ -7,7 +7,7 @@ import {View} from './view.ts'
 import {Brain} from './brain.ts'
 
 export type GameOptions = {standalone?: boolean; onExit?: () => void}
-type State = 'weaving' | 'ready' | 'active' | 'reward' | 'dead'
+type State = 'weaving' | 'ready' | 'active' | 'complete' | 'reward' | 'dead'
 
 const esc = (text: string) => text.replace(/[&<>"']/g, char => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[char] ?? char))
 const emptyInput = (): Input => ({x: 0, z: 0, fire: false, special: false, dash: false})
@@ -35,6 +35,10 @@ export class Game {
   private dashPressed = false
   private nextCache = new Map<string, Stage>()
   private warmed = false
+  private warmTimer: number | undefined
+  private completeTimer: number | undefined
+  private tacticsRefreshTried = false
+  private tacticsNote = ''
   private blessingTaken = false
   private altarUsed = false
   private rewardNote = ''
@@ -53,6 +57,7 @@ export class Game {
     this.renderBridge()
     this.bind()
     this.prepareWorker()
+    this.scheduleWarm()
     void this.startRoom(forge(project, 1, 'Blessing', [], this.run.meta.attempt), true)
     this.frame = requestAnimationFrame(this.tick)
   }
@@ -91,6 +96,7 @@ export class Game {
 
   private async startRoom(stage: Stage, waitForStart = false) {
     const token = ++this.token
+    this.cancelComplete()
     this.state = 'weaving'
     this.brain.interrupt()
     this.combat = undefined
@@ -98,27 +104,38 @@ export class Game {
     this.keys.clear()
     this.attackPointers.clear()
     this.resetJoystick()
+    this.tacticsRefreshTried = this.brain.usable
+    this.$('.weave small').textContent = this.brain.usable
+      ? 'Geometry worker + local model planning enemy tactics'
+      : 'Geometry worker hydrating the chamber'
     this.$('.weave').classList.remove('hidden')
     this.$('.start-screen').classList.add('hidden')
     this.$('.game-shell').classList.remove('ready')
     this.$('.dialog').classList.add('hidden')
     this.$('.hud').classList.add('dimmed')
-    const scene = await this.geometry(stage.room)
+    const [scene, plan] = await Promise.all([
+      this.geometry(stage.room),
+      this.brain.planTactics(this.project, stage, this.run, 1200),
+    ])
     if (token !== this.token) return
     this.stage = stage
     this.blessingTaken = false
     this.altarUsed = false
     this.rewardNote = stage.door === 'Shards' ? `Shard seam secured: +${2 + stage.n} shards` : ''
     if (stage.door === 'Shards') this.run.gain(2 + stage.n)
-    this.combat = new Combat(this.run, stage, scene)
+    if (plan.source === 'local-model') this.tacticsRefreshTried = true
+    this.tacticsNote = `${plan.source === 'local-model' ? 'Local AI tactics' : 'Deterministic tactics'} · ${plan.summary}`
+    this.combat = new Combat(this.run, stage, scene, plan.tactics)
     this.view.load(this.combat, this.project)
     this.syncHud()
+    this.renderBridge()
     this.$('.weave').classList.add('hidden')
     if (waitForStart) {
       this.state = 'ready'
       this.$('.game-shell').classList.add('ready')
       this.$('.start-screen').classList.remove('hidden')
       this.$('.start-card').focus({preventScroll: true})
+      this.renderBridge()
       return
     }
     this.state = 'active'
@@ -131,6 +148,7 @@ export class Game {
   /** Room 1 stays frozen behind a title screen until the player presses a key or taps. */
   private begin() {
     if (this.state !== 'ready') return
+    this.brain.interrupt()
     this.state = 'active'
     this.clearInputs()
     this.input = emptyInput()
@@ -170,7 +188,22 @@ export class Game {
   private scheduleWarm() {
     if (this.warmed) return
     this.warmed = true
-    window.setTimeout(() => { if (this.state !== 'dead') this.brain.warm() }, 1400)
+    this.warmTimer = window.setTimeout(() => {
+      this.warmTimer = undefined
+      if (this.state !== 'dead') this.brain.warm()
+    }, 1400)
+  }
+
+  /** If weights finish loading while Room 1 is frozen, upgrade pending tactics before combat. */
+  private async refreshRoomTactics() {
+    if (this.tacticsRefreshTried || this.state !== 'ready' || !this.combat || !this.brain.usable) return
+    this.tacticsRefreshTried = true
+    const token = this.token, combat = this.combat
+    const plan = await this.brain.planTactics(this.project, this.stage, this.run, 900)
+    if (token !== this.token || this.state !== 'ready' || this.combat !== combat || plan.source !== 'local-model') return
+    combat.setTactics(plan.tactics)
+    this.tacticsNote = `Local AI tactics · ${plan.summary}`
+    this.renderBridge()
   }
 
   /** One bounded prediction at room entry. Input cancels it immediately. */
@@ -359,17 +392,19 @@ export class Game {
     if (!node) return
     const bridge = this.brain.bridge
     node.dataset.state = bridge.state
-    node.title = bridge.detail
+    node.title = this.tacticsNote ? `${bridge.detail} · ${this.tacticsNote}` : bridge.detail
     node.querySelector('.ai-detail')!.textContent = bridge.state === 'ready'
       ? 'LOCAL QWEN'
       : bridge.state === 'downloading' ? `LOADING ${Math.round(bridge.progress * 100)}%`
       : bridge.state === 'failed' || bridge.state === 'unsupported' ? 'LOCAL FALLBACK'
       : 'LOCAL FORGE'
     node.querySelector<HTMLElement>('.ai-fill')!.style.width = `${Math.round(bridge.progress * 100)}%`
+    if (this.state === 'ready' && !this.tacticsRefreshTried && this.brain.usable && this.combat) void this.refreshRoomTactics()
   }
 
   private die() {
     if (this.state === 'dead') return
+    this.cancelComplete()
     this.state = 'dead'
     this.clearInputs()
     this.brain.interrupt()
@@ -377,22 +412,52 @@ export class Game {
     this.openHub()
   }
 
+  private cancelComplete() {
+    if (this.completeTimer !== undefined) {
+      window.clearTimeout(this.completeTimer)
+      this.completeTimer = undefined
+    }
+  }
+
   private clear() {
-    this.state = 'reward'
+    if (this.state !== 'active') return
+    this.state = 'complete'
     this.clearInputs()
+    this.brain.interrupt()
     if (this.stage.door === 'Boss') {
       this.run.gain(this.stage.boss.shards)
       this.rewardNote = `Crucible shards claimed: +${this.stage.boss.shards}`
     }
     if (this.stage.door === 'Shards') this.run.save()
-    this.openRewards()
+    this.openLevelComplete()
   }
 
-  private overlayMarkup(inner: string, label = 'Game dialog') {
+  private openLevelComplete() {
+    const run = this.run, stage = this.stage
+    this.overlayMarkup(`
+      <div class="eyebrow">ROOM ${stage.n} · ${esc(stage.door.toUpperCase())} SEALED</div>
+      <h2>LEVEL COMPLETED</h2>
+      <p>Next gate options open in 2 seconds.</p>
+      ${this.rewardNote ? `<p class="notice good">${esc(this.rewardNote)}</p>` : ''}
+      <div class="complete-bar" aria-hidden="true"><i></i></div>
+      <p class="dialog-foot">Life ${Math.ceil(run.hp)} / ${run.max} · Shards ${run.meta.shards} · Boons ${run.build.length}</p>
+    `, 'Level completed', 'complete')
+    this.completeTimer = window.setTimeout(() => {
+      this.completeTimer = undefined
+      if (this.state !== 'complete') return
+      this.state = 'reward'
+      this.openRewards()
+    }, 2000)
+  }
+
+  private overlayMarkup(inner: string, label = 'Game dialog', variant = '') {
     const dialog = this.$('.dialog')
-    dialog.innerHTML = `<div class="dialog-card" role="dialog" aria-modal="true" aria-label="${esc(label)}">${inner}</div>`
+    dialog.classList.toggle('level-complete', variant === 'complete')
+    dialog.innerHTML = `<div class="dialog-card" role="dialog" aria-modal="true" aria-label="${esc(label)}" tabindex="-1">${inner}</div>`
     dialog.classList.remove('hidden')
-    dialog.querySelector<HTMLButtonElement>('button')?.focus({preventScroll: true})
+    const card = dialog.querySelector<HTMLElement>('.dialog-card')
+    const first = dialog.querySelector<HTMLButtonElement>('button')
+    ;(first ?? card)?.focus({preventScroll: true})
   }
 
   private openRewards() {
@@ -506,6 +571,11 @@ export class Game {
   }
 
   destroy() {
+    this.cancelComplete()
+    if (this.warmTimer !== undefined) {
+      window.clearTimeout(this.warmTimer)
+      this.warmTimer = undefined
+    }
     if (document.fullscreenElement && this.host.contains(document.fullscreenElement)) {
       void document.exitFullscreen().catch(() => undefined)
     }

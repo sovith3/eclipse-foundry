@@ -18,7 +18,7 @@
 
 **Eclipse Foundry** is a browser-native **studio for isometric action roguelites**. Tune a recipe, generate a playable build, test it on the spot, and export either the recipe or a complete static game that runs offline.
 
-There is no backend, no database and no account system. The deterministic forge always works; an optional local Qwen model through WebLLM can add procedural flavour when WebGPU is available, and falls back automatically when it is not.
+There is no backend, no database and no account system. The deterministic forge always works; an optional local Qwen model through WebLLM can add procedural flavour and plan enemy tactics before each room when WebGPU is available, and falls back automatically when it is not.
 
 > **Live demo:** <https://sovith3.github.io/eclipse-foundry/>
 
@@ -30,7 +30,8 @@ There is no backend, no database and no account system. The deterministic forge 
 | **Playable 3D roguelite** | Three.js isometric renderer, procedural rooms, waves, boons, altars, bosses, shards and permanent Nexus upgrades. |
 | **Press any key to start** | Each generated game loads behind a title screen and waits for a key press or tap before Room 1 begins. |
 | **Fullscreen mode** | A compact fullscreen button lives in the game's top bar. `Esc` leaves fullscreen cleanly and returns to the inline playtest. |
-| **Local AI, optional** | Qwen2.5 via `@mlc-ai/web-llm` when WebGPU is available; deterministic recipes otherwise. No inference runs during combat. |
+| **Level completed beat** | Clearing a room shows a `LEVEL COMPLETED` card for 2 seconds before the boon, altar and next-gate options open. |
+| **Local AI, optional** | Qwen2.5 via `@mlc-ai/web-llm` when WebGPU is available; deterministic recipes and enemy tactics otherwise. No inference runs inside the combat loop. |
 | **Offline-first export** | Export a standalone `.zip` containing the complete static game, service worker, assets and manifest. |
 | **Installable PWA** | The studio registers a generated service worker, precaches its shell and can be installed to a home screen. |
 | **Zero backend** | Everything runs in the browser, including validation, generation, rendering and local saves. |
@@ -78,7 +79,7 @@ Open <http://localhost:4173>.
 2. Press **Generate game**.
 3. The game appears below the studio behind the title screen: **press any key or tap the card to start**.
 4. Use the **fullscreen** button in the top-right corner of the game bar for a bigger view. Press `Esc` to exit fullscreen.
-5. Clear the room, claim a boon, choose the next gate and keep going. Dying returns you to the Nexus with Eclipse Shards for permanent upgrades.
+5. Clear the room; a **LEVEL COMPLETED** card appears for 2 seconds, then claim a boon, choose the next gate and keep going. Dying returns you to the Nexus with Eclipse Shards for permanent upgrades.
 
 ### Controls
 
@@ -101,9 +102,10 @@ Open <http://localhost:4173>.
 
 ## Local AI (optional)
 
-- Choose **Qwen2.5 0.5B** or **1.5B** in the studio to let WebLLM propose room recipes locally.
+- Choose **Qwen2.5 0.5B** or **1.5B** in the studio to let WebLLM propose room recipes locally and, before each room activates, plan a bounded enemy tactics profile (stance, focus, spacing, prediction, evasion and retreat).
 - Requires WebGPU, sufficient device memory and a non-Data-Saver connection. Model weights are large, are downloaded on demand and live in the browser Cache API — they are not bundled in the repo or the exported ZIP.
-- If WebGPU is unavailable, a request is late, or a reply fails schema validation, the deterministic forge fills the same contracts. Combat never waits on inference.
+- If WebGPU is unavailable, a request is late, or a reply fails schema validation, the deterministic forge and rule-based enemy tactics fill the same contracts. Combat never waits on inference.
+- Room-entry inference is capped: at most 1.6 s for the next-room lookahead (interrupted by player input) and 1.2 s for enemy tactics before the room activates. Tactic replies are clamped to safe ranges.
 - To inspect the model path without a GPU, leave the default **Disabled · deterministic forge only**.
 
 ## Deploy to GitHub Pages
@@ -134,7 +136,8 @@ eclipse-foundry/
 ├─ src/
 │  ├─ main.ts                   # Studio UI, game mounting, ZIP export, boot/PWA
 │  ├─ game.ts                   # Game lifecycle, start screen, fullscreen, overlays
-│  ├─ combat.ts                 # Deterministic isometric combat simulation
+│  ├─ combat.ts                 # Isometric combat loop driven by tactical profiles
+│  ├─ tactics.ts                # Bounded enemy tactics schema, validation and fallback
 │  ├─ factory.ts                # Seeded rooms, boons, gates and bosses
 │  ├─ arena.ts                  # Procedural room layouts
 │  ├─ view.ts                   # Three.js renderer and resize handling

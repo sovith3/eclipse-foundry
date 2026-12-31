@@ -280,12 +280,12 @@ function releaseMarkup() {
         </select>
       </label>
       <ul class="policy-list">
-        <li><span>01</span> Room 1 opens instantly. Weights download silently in the background via WebLLM into Cache API.</li>
+        <li><span>01</span> Room 1 opens instantly. Weights download silently in the background when the game opens via WebLLM into Cache API.</li>
         <li><span>02</span> Needs WebGPU, ≥2 GB reported memory and no Data Saver. Skipped on save-data connections.</li>
-        <li><span>03</span> No inference during combat. At most a 1.6 s lookahead at room entry; player input interrupts it.</li>
-        <li><span>04</span> Replies pass strict MCP schemas. Bad syntax or impossible recipes fall back field by field.</li>
+        <li><span>03</span> No inference inside the combat loop. At most a 1.6 s lookahead at room entry, interrupted by input, plus a 1.2 s enemy-tactics plan before the room activates.</li>
+        <li><span>04</span> Replies pass strict MCP schemas and bounded tactic ranges. Bad syntax or impossible recipes and tactics fall back field by field.</li>
       </ul>
-      <p class="mini-note">Weights are large (hundreds of MB) and are not inside the code export. Browser Cache API keeps them per origin; the deterministic forge needs no weights.</p>
+      <p class="mini-note">Weights are large (hundreds of MB) and are not inside the code export. Browser Cache API keeps them per origin; the deterministic forge and rule-based enemy tactics need no weights.</p>
     </section>
 
     <section class="panel release-panel">
@@ -561,9 +561,9 @@ QUICK START
 LOCAL AI (OPTIONAL)
 - Model: ${config.model}
 - The deterministic forge is always active and needs no downloads.
-- If a Qwen model is selected, the game downloads WebLLM runtime + model weights in the background after Room 1 opens, only when WebGPU is available and Data Saver is off. Weights live in the browser Cache API for this origin; they are NOT in this ZIP.
+- If a Qwen model is selected, the game downloads WebLLM runtime + model weights in the background when the game opens, only when WebGPU is available and Data Saver is off. Weights live in the browser Cache API for this origin; they are NOT in this ZIP.
 - First Qwen use therefore needs a connection on that origin. Later runs reuse the local browser cache. A new origin/browser downloads them again.
-- During combat no inference runs. A room-entry lookahead is capped at 1.6 seconds and interrupted by player input. Invalid or late replies fall back to deterministic recipes.
+- No inference runs inside the combat loop. A room-entry lookahead is capped at 1.6 seconds and interrupted by player input; before each room activates the model may spend at most 1.2 seconds planning enemy tactics. Invalid or late replies fall back to deterministic recipes and tactics.
 
 SAVES
 - Eclipse Shards, permanent upgrades and runs are stored in this browser's localStorage, keyed by the game slug "${config.id}".

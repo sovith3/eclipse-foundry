@@ -305,6 +305,15 @@ kbd { display: inline-block; min-width: 18px; padding: 2px 4px; margin: 0 1px; b
 .dialog-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 19px; }
 .dialog-actions .btn { height: 44px; padding: 0 20px; }
 .dialog-foot { margin-top: 17px; padding-top: 14px; border-top: 1px solid var(--line); font: 500 9.5px/1.5 var(--mono); letter-spacing: .03em; color: var(--dim) !important; }
+.dialog.level-complete { display: grid; place-items: center; }
+.dialog.level-complete .dialog-card { width: min(540px, 100%); padding: 40px 34px 28px; text-align: center; border-color: color-mix(in srgb, var(--accent) 34%, rgba(255,255,255,.12)); box-shadow: 0 30px 100px rgba(0,0,0,.5), 0 0 80px color-mix(in srgb, var(--accent) 12%, transparent); }
+.dialog.level-complete .dialog-card:focus { outline: none; }
+.dialog.level-complete h2 { margin: 12px 0 10px; font-size: clamp(36px, 5.2vw, 58px); letter-spacing: .035em; color: #f6f1ff; }
+.dialog.level-complete .notice { display: inline-block; margin: 14px auto 0; }
+.dialog.level-complete .dialog-foot { text-align: center; }
+.complete-bar { max-width: 280px; height: 3px; margin: 24px auto 0; overflow: hidden; border-radius: 99px; background: rgba(255,255,255,.08); }
+.complete-bar i { display: block; width: 0; height: 100%; border-radius: inherit; background: var(--accent); box-shadow: 0 0 16px var(--accent); animation: complete-fill 2s linear forwards; }
+@keyframes complete-fill { to { width: 100%; } }
 .reward-section { margin-top: 21px; }
 .reward-section > .eyebrow { margin-bottom: 10px; font-size: 8.5px; }
 .reward-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }

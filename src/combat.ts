@@ -2,23 +2,25 @@ import {catalog,type Blessing,type Enemy} from './contracts.ts'
 import {inside,distance,type Layout,type Point} from './arena.ts'
 import type {Stage} from './factory.ts'
 import type {Run} from './run.ts'
+import {fallbackTactics,type Tactics} from './tactics.ts'
 type Spawn=Layout['waves'][number][number]
-type Mob=Spawn&{hp:number,max:number,cd:number,slow:number,phase:number,child:boolean,vx:number,vz:number,invulnerable:boolean}
+type Mob=Spawn&{hp:number,max:number,cd:number,slow:number,phase:number,child:boolean,vx:number,vz:number,invulnerable:boolean,slot:number}
 type Shot=Point&{vx:number,vz:number,life:number,damage:number,hostile:boolean,element:Enemy['element'],kind:'bolt'|'mine'|'trail'|'nova'}
 export type Input=Point&{fire:boolean,special:boolean,dash:boolean}
 const angle=(a:Point,b:Point)=>Math.atan2(b.z-a.z,b.x-a.x)
 const origin={x:0,z:0}
 export class Combat {
- stage:Stage;run:Run;scene:Layout
+ stage:Stage;run:Run;scene:Layout;tactics:Tactics
  hero={x:0,z:6,vx:0,vz:0};mobs:Mob[]=[];shots:Shot[]=[]
  t=0;wave=0;hits=0;immune=0;dash=0;reload=0;charges:number;special=0;attack=0;period=4;turret=0;fireAt=0;trail=0;power=0;trailPower=0
  effect:Enemy['element']='Magma';status=0;burn=0;silent=false;crystal=true
- constructor(run:Run,stage:Stage,scene:Layout){this.run=run;this.stage=stage;this.scene=scene;this.charges=run.charges;this.spawnWave()}
+ constructor(run:Run,stage:Stage,scene:Layout,tactics:Tactics=fallbackTactics(stage)){this.run=run;this.stage=stage;this.scene=scene;this.tactics=tactics;this.charges=run.charges;this.spawnWave()}
  spawn(s:Spawn,child=false){
   const hp=(30+this.stage.n*5)*(s.enemy.body==='Golem'?2:1)*s.size*(child?.45:this.stage.door==='Boss'?5:1)
-  this.mobs.push({...s,enemy:{...s.enemy},hp,max:hp,child,cd:.6+Math.abs(s.x)*.12,slow:0,phase:0,vx:0,vz:0,invulnerable:false})
+  this.mobs.push({...s,slot:this.mobs.length,enemy:{...s.enemy},hp,max:hp,child,cd:.6+Math.abs(s.x)*.12,slow:0,phase:0,vx:0,vz:0,invulnerable:false})
  }
  spawnWave(){for(const s of this.scene.waves[this.wave++])this.spawn(s)}
+ setTactics(tactics:Tactics){this.tactics=tactics}
  get physics(){return this.stage.room.physics}
  get target(){let d=Infinity,best:Mob|undefined;for(const m of this.mobs){const r=distance(m,this.hero);if(m.hp>0&&!m.invulnerable&&r<d){d=r;best=m}}return best}
  get hazard(){return this.stage.room.hazards[0]}
@@ -72,14 +74,22 @@ export class Combat {
    if(this.turret>this.t&&enemy)this.shoot(this.orbit,angle(this.orbit,enemy),17,this.power)
    if(this.trail>this.t)this.shoot(h,0,0,this.trailPower,false,'Magma','trail')}
  }
+ lead(m:Mob,d:number,v:number){
+  const p=this.tactics.prediction
+  if(p<=0||v<=0)return 0
+  const t=Math.min(.9,d/Math.max(1,v))*p,h=this.hero,now=angle(m,h)
+  const next=Math.atan2(h.z+h.vz*t-m.z,h.x+h.vx*t-m.x)
+  return Math.atan2(Math.sin(next-now),Math.cos(next-now))
+ }
  ai(m:Mob,dt:number){
-  const h=this.hero,e=m.enemy,d=distance(m,h),a=angle(m,h),low=m.hp<m.max*.5
+  const h=this.hero,e=m.enemy,d=distance(m,h),a=angle(m,h),low=m.hp<m.max*.5,tactics=this.tactics
   if(!m.child&&this.stage.door==='Boss'&&low){e.element=this.stage.boss.elements[1];e.pattern=this.stage.boss.phases[1]}
   m.cd-=dt;m.slow-=dt;m.phase+=dt;m.invulnerable=e.mutation==='Ghost'&&m.phase%3<.65
-  let dir=a,speed=(1.65+Math.min(3,this.stage.n*.1))*(m.slow>0?.35:1)*(low&&e.mutation==='Frenzy'?2:1)
+  const base=(1.65+Math.min(3,this.stage.n*.1))*(m.slow>0?.35:1)*(low&&e.mutation==='Frenzy'?2:1)*tactics.aggression
+  let dir=a,speed=base
   const ready=m.cd<=0
-  if(ready)m.cd=1.9
-  const fire=(dir:number,v=7)=>this.shoot(m,dir,v,7+this.stage.n,true,e.element)
+  if(ready)m.cd=1.9*tactics.cadence
+  const fire=(dir:number,v=7)=>this.shoot(m,dir+this.lead(m,d,v),v,7+this.stage.n,true,e.element)
   const summon=()=>{if(!m.child&&this.mobs.length<14)this.spawn({...m,size:.6},true)}
   switch(e.pattern){
    case 'Pack':speed*=1.25;break
@@ -90,7 +100,7 @@ export class Combat {
    case 'Sweep':if(ready)for(let j=-3;j<=3;j++)fire(a+j*.22);break
    case 'Leap':if(ready){this.move(m,Math.cos(a)*Math.min(d,4),Math.sin(a)*Math.min(d,4));this.shoot(m,0,0,12,true,e.element,'mine')}break
    case 'Wall':dir+=d<4?1.57:0;if(ready)for(let j=-1;j<=1;j++)fire(a+j*.3,4);break
-   case 'Sniper':speed=d>8?speed:0;if(ready)fire(a,15);break
+   case 'Sniper':speed=d>8?speed:speed*.32;if(ready)fire(a,15);break
    case 'Chaos':dir+=Math.sin(this.t*5)*1.9;break
   }
   if(e.body==='Turret'){speed=0;if(ready)fire(a)}
@@ -101,7 +111,31 @@ export class Combat {
   if(e.mutation==='Gravity'&&d<5)this.move(h,-Math.cos(a)*dt*2,-Math.sin(a)*dt*2)
   if(ready&&e.mutation==='Aura')for(const other of this.mobs)if(other.hp>0&&distance(m,other)<4)other.hp=Math.min(other.max,other.hp+4)
   if(ready&&(e.mutation==='Minions'||e.body==='Summoner')&&this.t<6)summon()
-  this.move(m,(Math.cos(dir)*speed+m.vx)*dt,(Math.sin(dir)*speed+m.vz)*dt)
+  const mobile=e.body!=='Turret'&&e.body!=='Bomb'&&e.pattern!=='Charge'&&e.pattern!=='Leap'
+  const moveSpeed=mobile?Math.max(speed,base*.35):speed
+  let vx=Math.cos(dir)*speed+m.vx,vz=Math.sin(dir)*speed+m.vz
+  if(mobile){
+   const side=m.slot%2?1:-1
+   const focus=tactics.focus==='Hero'?.18:tactics.focus==='Spread'?.85:tactics.focus==='Flank'?.62:.34
+   const orbit=Math.min(.9,(tactics.stance==='Trickster'?1.3:tactics.stance==='Flanker'?1.12:1)*tactics.evasion*focus*(d<9?1:.25))
+   vx+=-Math.sin(a)*side*orbit*moveSpeed;vz+=Math.cos(a)*side*orbit*moveSpeed
+   const ranged=e.body==='Gunner'||e.body==='Sentinel'||e.pattern==='Sniper'||e.pattern==='Orbit'||e.pattern==='Wall'
+   const hold=(e.pattern==='Sniper'?6.5:ranged?4.4:2.6)*tactics.spacing
+   const retreat=tactics.retreat>0&&d<hold&&(low||ranged||tactics.stance==='Kiter'||tactics.stance==='Guardian')
+   if(retreat){
+    const back=Math.min(.92,(low?.55:.36)+tactics.retreat*.45)
+    vx=vx*(1-back)-Math.cos(a)*back*moveSpeed;vz=vz*(1-back)-Math.sin(a)*back*moveSpeed
+   }
+   if(tactics.focus==='Ambush'&&d>4.5){vx*=.8;vz*=.8}
+   let sx=0,sz=0
+   for(const other of this.mobs){if(other===m||other.hp<=0)continue
+    const dx=m.x-other.x,dz=m.z-other.z,od=Math.hypot(dx,dz),keep=(m.size+other.size)*1.15*tactics.spacing
+    if(od>1e-4&&od<keep){const push=1-od/keep;sx+=dx/od*push;sz+=dz/od*push}
+   }
+   const separation=Math.hypot(sx,sz)
+   if(separation>0){const push=Math.min(1,separation)/separation;vx+=sx*push*moveSpeed*.95;vz+=sz*push*moveSpeed*.95}
+  }
+  this.move(m,vx*dt,vz*dt)
   m.vx*=Math.exp(-6*dt);m.vz*=Math.exp(-6*dt)
   if(d<.6+m.size*.45)this.hurt(8+this.stage.n,e.element)
  }

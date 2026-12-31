@@ -2,6 +2,7 @@ import {catalog, tools, type Args, type Project} from './contracts.ts'
 import {call} from './mcp.ts'
 import {forge, type Stage} from './factory.ts'
 import type {Run} from './run.ts'
+import {fallbackTactics, settleTactics, tacticsSummary, type TacticsPlan} from './tactics.ts'
 import type {WebWorkerMLCEngine} from '@mlc-ai/web-llm'
 
 export type BrainState = 'disabled' | 'unsupported' | 'downloading' | 'ready' | 'failed'
@@ -13,6 +14,10 @@ options:[3 blessings {title,description,trigger,effect,element,power}];
 altars:[{type:"Repair"|"Expand",percent,cost}].
 Vocabulary: ${JSON.stringify(catalog)}.
 Schemas: ${JSON.stringify({room: tools.assemble_room.json, blessings: tools.forge_blessings.json, boss: tools.generate_crucible_boss.json, altar: tools.generate_survival_altar.json})}`
+const tacticsSystem = `You are the enemy tactician of Eclipse Foundry. Plan how this room's enemies fight before combat starts. Return one strict JSON object and no markdown.
+Fields: stance one of "Aggressive"|"Flanker"|"Kiter"|"Guardian"|"Swarm"|"Trickster"; focus one of "Hero"|"Flank"|"Spread"|"Ambush"; aggression 0.8-1.25 (movement speed); cadence 0.8-1.2 (lower attacks more often); evasion 0-1 (strafing and retreat); prediction 0-1 (aiming ahead of the hero); spacing 0.8-1.5 (personal space and flank distance); retreat 0-1 (kiting when hurt or too close).
+Example: {"stance":"Flanker","focus":"Spread","aggression":1.05,"cadence":0.95,"evasion":0.6,"prediction":0.4,"spacing":1.1,"retreat":0.25}
+Coordinate movements using the listed enemy patterns, room physics and hero build. Keep the fight fair and readable.`
 
 function extract(text: string) {
   const a = text.indexOf('{'), b = text.lastIndexOf('}')
@@ -108,7 +113,7 @@ export class Brain {
           this.notify()
         },
       }, {context_window_size: 2048})
-      this.bridge = {state: 'ready', progress: 1, detail: 'Local Qwen ready · lookahead cache', cached: true}
+      this.bridge = {state: 'ready', progress: 1, detail: 'Local Qwen ready · recipes + enemy tactics', cached: true}
     } catch (error) {
       this.dispose()
       this.bridge = {state: 'failed', progress: 0, detail: `${error instanceof Error ? error.message : 'No WebGPU device'}`.slice(0, 84), cached: false}
@@ -134,6 +139,35 @@ export class Brain {
       const response = await Promise.race([pending, timeout])
       const text = typeof response === 'string' ? response : response.choices[0]?.message.content ?? ''
       return await settleStage(p, run, n, door, text, base)
+    } catch {
+      return base
+    } finally {
+      window.clearTimeout(timer)
+    }
+  }
+
+  /** Plans bounded enemy behavior before a room activates. Never called inside the combat loop. */
+  async planTactics(p: Project, stage: Stage, run: Run, budgetMs = 1200): Promise<TacticsPlan> {
+    const fallback = fallbackTactics(stage)
+    const base: TacticsPlan = {tactics: fallback, source: 'deterministic', summary: tacticsSummary(fallback)}
+    if (!this.chat || !this.usable || this.projectId !== p.id) return base
+    let timer = 0
+    try {
+      const enemies = stage.room.waves.flat().slice(0, 12).map(enemy => ({body: enemy.body, element: enemy.element, pattern: enemy.pattern, mutation: enemy.mutation, name: enemy.name}))
+      const pending = this.chat.chat.completions.create({
+        messages: [
+          {role: 'system', content: tacticsSystem},
+          {role: 'user', content: `Room ${stage.n}; door ${stage.door}; arena ${stage.room.arena}; physics ${stage.room.physics}; hazards ${JSON.stringify(stage.room.hazards)}. Enemies: ${JSON.stringify(enemies)}. Hero: ${JSON.stringify({hp: Math.ceil(run.hp), max: run.max, build: run.build.map(b => ({trigger: b.trigger, effect: b.effect, element: b.element, power: b.power}))})}. Return the tactics JSON.`},
+        ],
+        temperature: .45,
+        max_tokens: 180,
+      })
+      const timeout = new Promise<string>(resolve => {
+        timer = window.setTimeout(() => { this.interrupt(); resolve('') }, budgetMs)
+      })
+      const response = await Promise.race([pending, timeout])
+      const text = typeof response === 'string' ? response : response.choices[0]?.message.content ?? ''
+      return settleTactics(text, fallback)
     } catch {
       return base
     } finally {
