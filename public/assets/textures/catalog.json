@@ -1,9 +1,12 @@
 {
   "version": 1,
-  "palette": {"basalt": "#302940", "ember": "#603c32", "glacier": "#345774"},
+  "palette": {"basalt": "#302940", "ember": "#603c32", "glacier": "#345774", "jade": "#347369", "solar": "#896138", "astral": "#584a8d"},
   "textures": [
     {"id": "Obsidian", "file": "obsidian.svg", "note": "Fractured volcanic glass"},
     {"id": "Bronze", "file": "bronze.svg", "note": "Riveted foundry plates"},
-    {"id": "Ice", "file": "ice.svg", "note": "Cracked glacial hexes"}
+    {"id": "Ice", "file": "ice.svg", "note": "Cracked glacial hexes"},
+    {"id": "Jade", "file": "jade.svg", "note": "Carved nephrite scales"},
+    {"id": "Solar", "file": "solar.svg", "note": "Sun wheel inlaid in brass"},
+    {"id": "Astral", "file": "astral.svg", "note": "Star compass on violet enamel"}
   ]
 }

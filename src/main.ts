@@ -1,6 +1,6 @@
 import './style.css'
 import {zipSync, strToU8} from 'fflate'
-import {catalog, colors, frameRates, migrateProject, models, preset, project, resolutions, type Project} from './contracts.ts'
+import {catalog, colors, floorAsset, floorTextures, frameRates, migrateProject, models, preset, project, resolutions, type Project} from './contracts.ts'
 import {Game} from './game.ts'
 
 declare global {
@@ -205,8 +205,8 @@ function identityMarkup() {
       <div class="texture-row">
         <div><span class="field-label">Floor texture asset</span><small>Lightweight SVG swatches, packed with the game.</small></div>
         <div class="texture-options">
-          ${(['Obsidian', 'Bronze', 'Ice'] as const).map((texture, index) => `<button class="texture-option" data-texture="${texture}" aria-pressed="${draft.texture === texture}">
-            <img src="./assets/textures/${['obsidian', 'bronze', 'ice'][index]}.svg" alt="" width="48" height="48">
+          ${floorTextures.map((texture) => `<button class="texture-option" data-texture="${texture}" aria-pressed="${draft.texture === texture}">
+            <img src="${floorAsset(texture)}" alt="" width="48" height="48">
             <span>${texture}</span>
           </button>`).join('')}
         </div>

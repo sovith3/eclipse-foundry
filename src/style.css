@@ -119,7 +119,7 @@ img { display: block; max-width: 100%; }
 .texture-row { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-top: 18px; padding-top: 17px; border-top: 1px solid var(--line); }
 .texture-row .field-label { display: block; color: var(--ink); font-size: 10.5px; }
 .texture-row small { display: block; margin-top: 5px; font-size: 10.5px; color: var(--dim); }
-.texture-options { display: flex; gap: 8px; }
+.texture-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .texture-option { display: flex; flex-direction: column; align-items: center; gap: 5px; width: 67px; padding: 5px 5px 6px; border: 1px solid var(--line); border-radius: 11px; background: rgba(7,7,12,.35); color: var(--dim); font: 600 8.5px/1 var(--mono); letter-spacing: .05em; transition: .2s; }
 .texture-option img { width: 100%; height: 42px; object-fit: cover; border-radius: 6px; opacity: .7; }
 .texture-option:hover { border-color: var(--line-strong); color: var(--ink); }
@@ -390,7 +390,7 @@ kbd { display: inline-block; min-width: 18px; padding: 2px 4px; margin: 0 1px; b
   .span-2 { grid-column: span 2; }
   .texture-row { flex-direction: column; align-items: flex-start; gap: 12px; }
   .texture-options { width: 100%; }
-  .texture-option { flex: 1; width: auto; }
+  .texture-option { width: auto; }
   .texture-option img { height: 38px; }
   .pool-head small { display: block; margin: 3px 0 0; }
   .cover { height: 205px; }

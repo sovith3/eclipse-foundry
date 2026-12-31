@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 128 128">
+  <defs>
+    <radialGradient id="enamel">
+      <stop stop-color="#666892"/><stop offset="1" stop-color="#b6a7d9"/>
+    </radialGradient>
+    <g id="point">
+      <path d="M0-60 10-10 0 0-10-10Z" fill="#dadbff" stroke="#50517c" stroke-width="2"/>
+      <path d="M0-54 8-10 0-2Z" fill="#8385bc"/>
+      <path d="M-60-60H-24L-48-48-60-24Z" fill="#7975a3"/>
+      <path d="M-52-58-50-54-46-52-50-50-52-46-54-50-58-52-54-54Z" fill="#fff2d0"/>
+      <circle cx="-26" cy="-43" r="2" fill="#eff1ff"/>
+    </g>
+  </defs>
+  <rect width="128" height="128" fill="url(#enamel)"/>
+  <g transform="translate(64 64)">
+    <g fill="none" stroke="#61618c" stroke-width="2">
+      <path d="M0-64 64 0 0 64-64 0Z"/><circle r="39"/>
+      <circle r="34" stroke="#d4cbee" stroke-dasharray="1 4.34"/>
+    </g>
+    <path d="M-33-33 0-11 33-33 11 0 33 33 0 11-33 33-11 0Z" fill="#b9acdf" stroke="#5c5e89"/>
+    <use href="#point"/><use href="#point" transform="rotate(90)"/>
+    <use href="#point" transform="rotate(180)"/><use href="#point" transform="rotate(270)"/>
+    <circle r="10" fill="#595a86" stroke="#e6dcff" stroke-width="2"/>
+    <path d="M0-7 5 0 0 7-5 0Z" fill="#ffedcb"/>
+  </g>
+</svg>

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 128 128">
+  <defs>
+    <radialGradient id="brass">
+      <stop stop-color="#ffe3ae"/><stop offset="1" stop-color="#a48373"/>
+    </radialGradient>
+    <g id="quarter">
+      <path d="M-50-58H-15L-39-48-48-39-58-15V-50Z" fill="#dbb684"/>
+      <circle cx="-51" cy="-51" r="3" fill="#765348"/>
+      <path d="M-5-29 0-55 5-29 0-23Z" fill="#ffdfa0"/>
+      <path d="M-5-29 0-48V-23Z" fill="#bd895e" stroke="none"/>
+      <path d="M-5-29 0-44 5-29 0-23Z" transform="rotate(45)" fill="#e6b177"/>
+      <path d="M-3-31 0-38 3-31Z" transform="rotate(22.5)"/>
+      <path d="M-3-31 0-38 3-31Z" transform="rotate(67.5)"/>
+    </g>
+  </defs>
+  <g stroke="#715249" stroke-width="1.5" fill="url(#brass)" transform="translate(64 64)">
+    <rect x="-64" y="-64" width="128" height="128" rx="5"/>
+    <circle r="48" fill="#95756a"/>
+    <circle r="42" fill="none" stroke="#d7af85" stroke-dasharray="2 3.498"/>
+    <use href="#quarter"/><use href="#quarter" transform="rotate(90)"/>
+    <use href="#quarter" transform="rotate(180)"/><use href="#quarter" transform="rotate(270)"/>
+    <circle r="23"/><circle r="17" fill="#825847"/>
+    <path d="M6-13A14 14 0 1 0 13 6 13 13 0 0 1 6-13" fill="#ffe3ab" stroke="none"/>
+  </g>
+</svg>

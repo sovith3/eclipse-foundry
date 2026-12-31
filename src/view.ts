@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {catalog,colors,type Project} from './contracts.ts'
+import {catalog,colors,floorAsset,floorColors,type Project} from './contracts.ts'
 import type {Combat} from './combat.ts'
 import {random} from './factory.ts'
 
@@ -45,15 +45,14 @@ export class View {
   Object.assign(this.camera,{left:-half*w/h,right:half*w/h,top:half,bottom:-half});this.camera.updateProjectionMatrix()}
  texture(p:Project){
   const material=this.floor.material as T.MeshStandardMaterial
-  const file={Obsidian:'obsidian',Bronze:'bronze',Ice:'ice'}[p.texture]
-  new T.TextureLoader().load(`./assets/textures/${file}.svg`,map=>{
+  new T.TextureLoader().load(floorAsset(p.texture),map=>{
    map.colorSpace=T.SRGBColorSpace
    if(material.map)material.map.dispose()
    material.map=map;material.needsUpdate=true
   },undefined,()=>{/* The vertex palette still works if an asset is unavailable. */})
  }
  load(c:Combat,p:Project){
-  const tiles=c.scene.tiles,rand=random(p.seed),base={Obsidian:'#302940',Bronze:'#603c32',Ice:'#345774'}[p.texture]
+  const tiles=c.scene.tiles,rand=random(p.seed),base=floorColors[p.texture]
   this.floor.count=tiles.length/2;this.floor.frustumCulled=false
   for(let i=0;i<tiles.length;i+=2){const x=tiles[i],z=tiles[i+1];this.floor.setMatrixAt(i/2,new T.Matrix4().makeTranslation(x,-.22,z));this.floor.setColorAt(i/2,this.color.set(base).multiplyScalar(.62+rand()*.5+(Math.abs(Math.hypot(x,z)-6)<.45?.45:0)))}
   this.floor.instanceMatrix.needsUpdate=true;this.floor.instanceColor!.needsUpdate=true;this.light.color.set(p.color);this.focus.set(0,0,0)

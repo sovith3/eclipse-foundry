@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 128 128">
+  <defs>
+    <radialGradient id="stone" cy="1" r="1">
+      <stop stop-color="#618d88"/>
+      <stop offset=".78" stop-color="#a2d6bf"/>
+      <stop offset="1" stop-color="#d4ead1"/>
+    </radialGradient>
+    <g id="fan" stroke="#436461" fill="none">
+      <path d="M-32 0a32 32 0 0 1 64 0" fill="url(#stone)" stroke-width="3"/>
+      <path d="M-26 0a26 26 0 0 1 52 0M-20 0a20 20 0 0 1 40 0" opacity=".7"/>
+      <path d="M-12 0Q-12-10 0-17Q12-10 12 0" fill="#dce4b8"/>
+      <path d="M0-12 5-4 0 0-5-4Z" fill="#527971"/>
+    </g>
+    <pattern id="scales" width="64" height="64" patternUnits="userSpaceOnUse">
+      <rect width="64" height="64" fill="#719e92"/>
+      <use href="#fan" x="32" y="16"/>
+      <use href="#fan" y="32"/><use href="#fan" x="64" y="32"/>
+      <use href="#fan" x="32" y="48"/>
+      <use href="#fan" y="64"/><use href="#fan" x="64" y="64"/>
+      <use href="#fan" x="32" y="80"/>
+      <use href="#fan" y="96"/><use href="#fan" x="64" y="96"/>
+    </pattern>
+  </defs>
+  <rect width="128" height="128" fill="url(#scales)"/>
+</svg>
