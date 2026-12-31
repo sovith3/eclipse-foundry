@@ -11,12 +11,6 @@ export const catalog = {
  effects:['Fan','Nova','Turret','Slow','Drain','Chain','Trail'],
  items:['Life orb','Battery','Shard']
 } as const
-export const floorColors={
- Obsidian:'#302940',Bronze:'#603c32',Ice:'#345774',
- Jade:'#347369',Solar:'#896138',Astral:'#584a8d'
-} as const
-export const floorTextures=Object.keys(floorColors) as (keyof typeof floorColors)[]
-export const floorAsset=(name:keyof typeof floorColors)=>`./assets/textures/${name.toLowerCase()}.svg`
 export const colors=['#ff643c','#ae91ff','#aafa49','#ffe26a','#ee50ce','#60dcff']
 export const models=['Disabled','Qwen2.5-0.5B-Instruct-q4f32_1-MLC','Qwen2.5-1.5B-Instruct-q4f16_1-MLC'] as const
 export const resolutions=[50,75,100] as const
@@ -53,7 +47,7 @@ export type Blessing=Value<typeof blessing>
 export type Room=Args<'assemble_room'>
 export type Door=Room['doors'][number]
 const pools=Object.fromEntries(Object.entries(c).map(([k,v])=>[k,list(one(v),1,v.length)])) as {[K in keyof typeof c]:Rule<(typeof c[K][number])[]>}
-export const project=obj({id:str(60,'^[a-zA-Z0-9_-]+$'),title:str(60),biome:str(50),seed:num(1,999999,true),health:num(30,500,true),damage:num(3,100,true),speed:num(3,12),enemies:num(1,8,true),altarEvery:num(2,10,true),color:str(7,'^#[a-fA-F0-9]{6}$'),texture:one(floorTextures),model:one(models),resolution:choice(resolutions),fps:choice(frameRates),...pools})
+export const project=obj({id:str(60,'^[a-zA-Z0-9_-]+$'),title:str(60),biome:str(50),seed:num(1,999999,true),health:num(30,500,true),damage:num(3,100,true),speed:num(3,12),enemies:num(1,8,true),altarEvery:num(2,10,true),color:str(7,'^#[a-fA-F0-9]{6}$'),texture:one(['Obsidian','Bronze','Ice']),model:one(models),resolution:choice(resolutions),fps:choice(frameRates),...pools})
 export type Project=Value<typeof project>
 export function preset():Project{return {id:'eclipse',title:'The Eclipse Crucible',biome:'Astral Foundry',seed:731,health:100,damage:16,speed:7,enemies:3,altarEvery:3,color:'#57ffe3',texture:'Obsidian',model:models[0],resolution:defaultResolution,fps:defaultFps,...JSON.parse(JSON.stringify(c))}}
 /** Older recipes did not store render controls; fill defaults without loosening validation. */
